@@ -116,7 +116,15 @@ CaffeinateToggle controls `caffeinate` through a Launch Agent. Create `~/Library
 open CaffeinateToggle.app
 ```
 
-On first launch, macOS will prompt you to grant Accessibility permission. This is required for Mouse Jiggle (CGEvent mouse move) and Auto-Approve (CGEvent key press).
+### Accessibility Permission
+
+Mouse Jiggle and Auto-Approve require Accessibility permission to simulate input events (CGEvent).
+
+1. Open **System Settings > Privacy & Security > Accessibility**
+2. Click **+** and add `CaffeinateToggle.app`
+3. Make sure the toggle is **enabled**
+
+> **Important:** macOS ties this permission to the app's code signature and path. After rebuilding (`swift build`) or moving the app, you must **remove and re-add** it in the Accessibility list, then restart the app.
 
 ## Supported Terminal Apps
 
