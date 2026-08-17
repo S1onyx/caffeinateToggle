@@ -1,0 +1,121 @@
+import AppKit
+
+@MainActor @Observable
+final class AppState {
+    private(set) var caffeinateOn = false
+    private(set) var jiggleOn = false
+    private(set) var autoApproveOn = false
+    private(set) var shutdownDate: Date?
+
+    private var pollTimer: Timer?
+    private var jiggleTimer: Timer?
+    private var autoApproveTimer: Timer?
+    private var shutdownTimer: Timer?
+
+    // MARK: Lifecycle
+
+    init() {
+        caffeinateOn = Shell.isCaffeinateRunning
+        startPolling()
+    }
+
+    // MARK: Status Icon
+
+    var statusIcon: NSImage {
+        var active: [String] = []
+        if caffeinateOn  { active.append(Symbol.caff) }
+        if jiggleOn      { active.append(Symbol.jiggle) }
+        if autoApproveOn { active.append(Symbol.approve) }
+        if shutdownDate != nil { active.append(Symbol.timer) }
+        return active.isEmpty ? StatusIcon.single(Symbol.sleep) : StatusIcon.compose(active)
+    }
+
+    // MARK: Caffeinate
+
+    func setCaffeinate(_ on: Bool) {
+        on ? Shell.loadLaunchAgent() : Shell.unloadLaunchAgent()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.caffeinateOn = Shell.isCaffeinateRunning
+            }
+        }
+    }
+
+    // MARK: Mouse Jiggle
+
+    func setJiggle(_ on: Bool) {
+        jiggleOn = on
+        jiggleTimer?.invalidate()
+        jiggleTimer = nil
+
+        guard on else { return }
+        InputSimulator.jiggleMouse()
+        jiggleTimer = .scheduledTimer(withTimeInterval: Timing.jiggle, repeats: true) { _ in
+            InputSimulator.jiggleMouse()
+        }
+    }
+
+    // MARK: Auto-Approve
+
+    func setAutoApprove(_ on: Bool) {
+        autoApproveOn = on
+        autoApproveTimer?.invalidate()
+        autoApproveTimer = nil
+
+        guard on else { return }
+        autoApproveTimer = .scheduledTimer(withTimeInterval: Timing.autoApprove, repeats: true) { _ in
+            guard InputSimulator.isTerminalFocused else { return }
+            InputSimulator.pressReturn()
+        }
+    }
+
+    // MARK: Timer
+
+    func scheduleShutdown(at date: Date) {
+        cancelShutdown()
+        shutdownDate = date
+
+        let interval = date.timeIntervalSinceNow
+        guard interval > 0 else { return }
+
+        shutdownTimer = .scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.shutdownAll()
+            }
+        }
+    }
+
+    func cancelShutdown() {
+        shutdownTimer?.invalidate()
+        shutdownTimer = nil
+        shutdownDate = nil
+    }
+
+    var formattedShutdownTime: String? {
+        guard let shutdownDate else { return nil }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: shutdownDate)
+    }
+
+    // MARK: Private
+
+    private func startPolling() {
+        pollTimer = .scheduledTimer(withTimeInterval: Timing.poll, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let running = Shell.isCaffeinateRunning
+                if running != self.caffeinateOn {
+                    self.caffeinateOn = running
+                }
+            }
+        }
+    }
+
+    private func shutdownAll() {
+        if caffeinateOn  { Shell.unloadLaunchAgent(); caffeinateOn = false }
+        if jiggleOn      { setJiggle(false) }
+        if autoApproveOn { setAutoApprove(false) }
+        cancelShutdown()
+    }
+}
