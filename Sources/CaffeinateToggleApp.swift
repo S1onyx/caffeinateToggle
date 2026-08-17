@@ -10,6 +10,6 @@ struct CaffeinateToggleApp: App {
         } label: {
             Image(nsImage: state.statusIcon)
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
     }
 }

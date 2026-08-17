@@ -11,6 +11,7 @@ final class AppState {
     private var jiggleTimer: Timer?
     private var autoApproveTimer: Timer?
     private var shutdownTimer: Timer?
+    private var caffeinateTransitioning = false
 
     // MARK: Lifecycle
 
@@ -33,10 +34,14 @@ final class AppState {
     // MARK: Caffeinate
 
     func setCaffeinate(_ on: Bool) {
+        caffeinateOn = on
+        caffeinateTransitioning = true
         on ? Shell.loadLaunchAgent() : Shell.unloadLaunchAgent()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
             MainActor.assumeIsolated {
-                self?.caffeinateOn = Shell.isCaffeinateRunning
+                guard let self else { return }
+                self.caffeinateOn = Shell.isCaffeinateRunning
+                self.caffeinateTransitioning = false
             }
         }
     }
@@ -98,15 +103,32 @@ final class AppState {
         return formatter.string(from: shutdownDate)
     }
 
+    var formattedRemainingTime: String? {
+        guard let shutdownDate else { return nil }
+        let remaining = shutdownDate.timeIntervalSinceNow
+        guard remaining > 0 else { return nil }
+
+        let totalMinutes = Int(remaining) / 60
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+
+        if hours > 0 {
+            return "\(hours)h \(minutes)min"
+        }
+        return "\(minutes) min"
+    }
+
     // MARK: Private
 
     private func startPolling() {
         pollTimer = .scheduledTimer(withTimeInterval: Timing.poll, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let running = Shell.isCaffeinateRunning
-                if running != self.caffeinateOn {
-                    self.caffeinateOn = running
+                if !self.caffeinateTransitioning {
+                    let running = Shell.isCaffeinateRunning
+                    if running != self.caffeinateOn {
+                        self.caffeinateOn = running
+                    }
                 }
             }
         }

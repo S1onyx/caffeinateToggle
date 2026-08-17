@@ -1,11 +1,11 @@
 import Foundation
 
 enum TimerPreset {
-    static func fixedHour(_ hour: Int) -> Date? {
+    static func fixedHour(_ hour: Int, minute: Int = 0) -> Date? {
         let calendar = Calendar.current
         var components = calendar.dateComponents([.year, .month, .day], from: .now)
         components.hour = hour
-        components.minute = 0
+        components.minute = minute
         components.second = 0
 
         guard var target = calendar.date(from: components) else { return nil }
@@ -15,7 +15,7 @@ enum TimerPreset {
         return target
     }
 
-    static func relative(hours: Int) -> Date {
-        .now.addingTimeInterval(TimeInterval(hours) * 3600)
+    static func relative(hours: Int, minutes: Int = 0) -> Date {
+        .now.addingTimeInterval(TimeInterval(hours) * 3600 + TimeInterval(minutes) * 60)
     }
 }
