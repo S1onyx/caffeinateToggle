@@ -8,7 +8,16 @@ struct CaffeinateToggleApp: App {
         MenuBarExtra {
             MenuView(state: state)
         } label: {
-            Image(nsImage: state.statusIcon)
+            let symbols = state.activeSymbolNames
+            if symbols.isEmpty {
+                Image(systemName: Symbol.sleep)
+            } else {
+                HStack(spacing: 2) {
+                    ForEach(symbols, id: \.self) { symbol in
+                        Image(systemName: symbol)
+                    }
+                }
+            }
         }
         .menuBarExtraStyle(.window)
     }

@@ -22,13 +22,13 @@ final class AppState {
 
     // MARK: Status Icon
 
-    var statusIcon: NSImage {
+    var activeSymbolNames: [String] {
         var active: [String] = []
         if caffeinateOn  { active.append(Symbol.caff) }
         if jiggleOn      { active.append(Symbol.jiggle) }
         if autoApproveOn { active.append(Symbol.approve) }
         if shutdownDate != nil { active.append(Symbol.timer) }
-        return active.isEmpty ? StatusIcon.single(Symbol.sleep) : StatusIcon.compose(active)
+        return active
     }
 
     // MARK: Caffeinate
