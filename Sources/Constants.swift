@@ -13,7 +13,6 @@ enum Timing {
     static let poll: TimeInterval       = 3
     static let jiggle: TimeInterval     = 120
     static let autoApprove: TimeInterval = 5
-    static let jiggleReturn: TimeInterval = 0.1
 }
 
 enum VirtualKey {

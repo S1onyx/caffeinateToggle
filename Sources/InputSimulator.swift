@@ -8,15 +8,37 @@ enum InputSimulator {
         return TerminalApp.bundleIDs.contains(bundleID)
     }
 
-    static func jiggleMouse() {
-        let pos = NSEvent.mouseLocation
+    @MainActor static func jiggleMouse() {
         guard let screenHeight = NSScreen.main?.frame.height else { return }
-        let cgY = screenHeight - pos.y
+        let nsPos = NSEvent.mouseLocation
+        let current = CGPoint(x: nsPos.x, y: screenHeight - nsPos.y)
 
-        postMouseMove(to: CGPoint(x: pos.x + 1, y: cgY))
-        DispatchQueue.main.asyncAfter(deadline: .now() + Timing.jiggleReturn) {
-            postMouseMove(to: CGPoint(x: pos.x, y: cgY))
+        // Cursor wurde seit dem letzten Jiggle bewegt → User-Position als neuen Anker
+        if current != lastSetPosition {
+            userAnchor = current
         }
+        let anchor = userAnchor ?? current
+
+        // Neues Ziel: 2-5 px versetzt (sichtbar für Positions-Polling à la Teams),
+        // max. 6 px Drift um den Anker, muss auf einem Bildschirm liegen.
+        var target = current
+        for _ in 0..<20 {
+            let dx = Int.random(in: -5...5)
+            let dy = Int.random(in: -5...5)
+            guard dx * dx + dy * dy >= 4 else { continue }
+            let candidate = CGPoint(x: current.x + CGFloat(dx), y: current.y + CGFloat(dy))
+            guard candidate != current,
+                  abs(candidate.x - anchor.x) <= 6,
+                  abs(candidate.y - anchor.y) <= 6,
+                  isOnAnyScreen(candidate) else { continue }
+            target = candidate
+            break
+        }
+        guard target != current else { return }
+
+        postMouseMove(to: target)
+        CGWarpMouseCursorPosition(target)
+        lastSetPosition = target
     }
 
     static func pressReturn() {
@@ -26,13 +48,29 @@ enum InputSimulator {
 
     // MARK: Private
 
+    @MainActor private static var lastSetPosition: CGPoint?
+    @MainActor private static var userAnchor: CGPoint?
+
     private static func postMouseMove(to point: CGPoint) {
+        guard let source = CGEventSource(stateID: .hidSystemState) else { return }
+        let suppression = source.localEventsSuppressionInterval
+        source.localEventsSuppressionInterval = 0
         CGEvent(
-            mouseEventSource: nil,
+            mouseEventSource: source,
             mouseType: .mouseMoved,
             mouseCursorPosition: point,
             mouseButton: .left
         )?.post(tap: .cghidEventTap)
+        source.localEventsSuppressionInterval = suppression
+    }
+
+    private static func isOnAnyScreen(_ cgPoint: CGPoint) -> Bool {
+        guard let mainHeight = NSScreen.main?.frame.height else { return false }
+        return NSScreen.screens.contains { screen in
+            let f = screen.frame
+            return CGRect(x: f.origin.x, y: mainHeight - f.origin.y - f.height,
+                          width: f.width, height: f.height).contains(cgPoint)
+        }
     }
 
     private static func postKey(code: CGKeyCode, keyDown: Bool) {

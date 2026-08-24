@@ -12,7 +12,7 @@ A lightweight macOS menu bar utility that prevents your Mac from sleeping — bu
 | Feature | Description |
 |---------|-------------|
 | **Caffeinate** | Prevents system sleep, idle sleep, and display sleep while on AC power (`caffeinate -disu`) |
-| **Mouse Jiggle** | Moves the cursor by 1px every 2 minutes — keeps apps like Microsoft Teams showing you as "Available" |
+| **Mouse Jiggle** | Moves the cursor by a small random offset (2–5 px) every 2 minutes and leaves it there (drift is capped near your last position) — keeps apps like Microsoft Teams showing you as "Available" |
 | **Auto-Approve** | Presses Enter every 5 seconds, but **only** when a terminal app is focused — useful for auto-confirming AI agent tool approval prompts |
 | **Shutdown Timer** | Schedule an automatic shutdown of all features at a fixed time (17:00, 18:00, ...) or after a relative duration (1h, 2h, ...) |
 

@@ -56,7 +56,9 @@ final class AppState {
         guard on else { return }
         InputSimulator.jiggleMouse()
         jiggleTimer = .scheduledTimer(withTimeInterval: Timing.jiggle, repeats: true) { _ in
-            InputSimulator.jiggleMouse()
+            MainActor.assumeIsolated {
+                InputSimulator.jiggleMouse()
+            }
         }
     }
 
