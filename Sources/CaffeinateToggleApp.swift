@@ -8,16 +8,10 @@ struct CaffeinateToggleApp: App {
         MenuBarExtra {
             MenuView(state: state)
         } label: {
-            let symbols = state.activeSymbolNames
-            if symbols.isEmpty {
-                Image(systemName: Symbol.sleep)
-            } else {
-                HStack(spacing: 2) {
-                    ForEach(symbols, id: \.self) { symbol in
-                        Image(systemName: symbol)
-                    }
-                }
-            }
+            // Vorgerendertes NSImage: SwiftUI-Views im MenuBarExtra-Label werden
+            // auf die Breite beim ersten Rendern festgelegt und abgeschnitten,
+            // sobald mehrere Icons aktiv sind.
+            Image(nsImage: StatusIcon.compose(state.activeSymbolNames))
         }
         .menuBarExtraStyle(.window)
     }
