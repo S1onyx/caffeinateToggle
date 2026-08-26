@@ -33,88 +33,32 @@ Clicking the icon opens a dropdown menu with toggles for each feature, a timer s
 ## Requirements
 
 - macOS 15.0 or later
-- Swift 6.0+
 - Accessibility permission (System Settings > Privacy & Security > Accessibility) — required for Mouse Jiggle and Auto-Approve
 
 ## Installation
 
+### Homebrew (recommended)
+
+```bash
+brew tap S1onyx/tap
+brew install --cask caffeinate-toggle
+```
+
+### Download
+
+Download `CaffeinateToggle.zip` from the [latest release](https://github.com/S1onyx/caffeinateToggle/releases/latest), unzip, and move `CaffeinateToggle.app` to `~/Applications/`.
+
 ### Build from source
 
 ```bash
-git clone https://github.com/<your-username>/caffeinateToggle.git
+git clone https://github.com/S1onyx/caffeinateToggle.git
 cd caffeinateToggle
-swift build -c release
+./install.sh
 ```
 
-### Create the app bundle
+This builds the app, generates the icon, creates the app bundle in `~/Applications/`, and installs the Launch Agent.
 
-```bash
-mkdir -p CaffeinateToggle.app/Contents/MacOS
-mkdir -p CaffeinateToggle.app/Contents/Resources
-
-cp .build/release/CaffeinateToggle CaffeinateToggle.app/Contents/MacOS/
-```
-
-Generate the app icon (optional):
-
-```bash
-swift generate_icon.swift
-```
-
-Create `CaffeinateToggle.app/Contents/Info.plist`:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>CFBundleExecutable</key>
-    <string>CaffeinateToggle</string>
-    <key>CFBundleIdentifier</key>
-    <string>com.caffeinatetoggle.app</string>
-    <key>CFBundleName</key>
-    <string>CaffeinateToggle</string>
-    <key>CFBundleVersion</key>
-    <string>2.0</string>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
-    <key>LSUIElement</key>
-    <true/>
-</dict>
-</plist>
-```
-
-### Launch Agent (required)
-
-CaffeinateToggle controls `caffeinate` through a Launch Agent. Create `~/Library/LaunchAgents/com.caffeinatetoggle.agent.plist`:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.caffeinatetoggle.agent</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/usr/bin/caffeinate</string>
-        <string>-disu</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
-</dict>
-</plist>
-```
-
-### Run
-
-```bash
-open CaffeinateToggle.app
-```
+**Alternative:** `make install` does the same thing.
 
 ### Accessibility Permission
 
@@ -124,7 +68,15 @@ Mouse Jiggle and Auto-Approve require Accessibility permission to simulate input
 2. Click **+** and add `CaffeinateToggle.app`
 3. Make sure the toggle is **enabled**
 
-> **Important:** macOS ties this permission to the app's code signature and path. After rebuilding (`swift build`) or moving the app, you must **remove and re-add** it in the Accessibility list, then restart the app.
+> **Important:** macOS ties this permission to the app's code signature and path. After rebuilding or moving the app, you must **remove and re-add** it in the Accessibility list, then restart the app.
+
+### Uninstall
+
+```bash
+./uninstall.sh
+```
+
+Or if installed via Homebrew: `brew uninstall caffeinate-toggle`
 
 ## Supported Terminal Apps
 
@@ -144,7 +96,14 @@ Auto-Approve only sends Enter when one of these apps is focused:
 ```
 caffeinateToggle/
 ├── Package.swift              # Swift Package Manager config (Swift 6, macOS 15+)
+├── Makefile                   # build / install / uninstall / release / clean
+├── install.sh                 # One-command install (build + bundle + LaunchAgent)
+├── uninstall.sh               # Remove app, LaunchAgent, stop caffeinate
 ├── generate_icon.swift        # Generates AppIcon.icns from SF Symbols
+├── scripts/
+│   └── update-tap.sh          # Update Homebrew tap after a release
+├── .github/workflows/
+│   └── release.yml            # CI: build + zip + GitHub Release on tag push
 ├── Sources/
 │   ├── CaffeinateToggleApp.swift   # @main entry point, MenuBarExtra
 │   ├── AppState.swift              # @Observable state + business logic

@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build release binary
+        run: swift build -c release
+
+      - name: Generate app icon
+        run: swift generate_icon.swift || true
+
+      - name: Package app bundle
+        run: |
+          APP=CaffeinateToggle
+          STAGE=$(mktemp -d)
+
+          mkdir -p "$STAGE/$APP.app/Contents/MacOS"
+          mkdir -p "$STAGE/$APP.app/Contents/Resources"
+
+          cp ".build/release/$APP" "$STAGE/$APP.app/Contents/MacOS/"
+          cp "CaffeinateToggle.app/Contents/Info.plist" "$STAGE/$APP.app/Contents/"
+
+          # Copy icon if it exists (from repo or freshly generated)
+          if [ -f "CaffeinateToggle.app/Contents/Resources/AppIcon.icns" ]; then
+            cp "CaffeinateToggle.app/Contents/Resources/AppIcon.icns" \
+               "$STAGE/$APP.app/Contents/Resources/"
+          fi
+
+          cd "$STAGE"
+          zip -qr "$APP.zip" "$APP.app"
+          mv "$APP.zip" "$GITHUB_WORKSPACE/"
+
+      - name: Compute SHA256
+        id: sha
+        run: |
+          SHA=$(shasum -a 256 CaffeinateToggle.zip | awk '{print $1}')
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "SHA256: $SHA"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: CaffeinateToggle.zip
+          body: |
+            ## CaffeinateToggle ${{ github.ref_name }}
+
+            ### Install
+
+            **Homebrew:**
+            ```bash
+            brew tap S1onyx/tap
+            brew install --cask caffeinate-toggle
+            ```
+
+            **Manual:**
+            1. Download `CaffeinateToggle.zip`
+            2. Unzip and move `CaffeinateToggle.app` to `~/Applications/`
+            3. Run `open ~/Applications/CaffeinateToggle.app`
+
+            **From source:**
+            ```bash
+            git clone https://github.com/S1onyx/caffeinateToggle.git
+            cd caffeinateToggle
+            ./install.sh
+            ```
+
+            ---
+            SHA256: `${{ steps.sha.outputs.sha256 }}`
+          generate_release_notes: true
