@@ -49,6 +49,7 @@ final class AppState {
     // MARK: Mouse Jiggle
 
     func setJiggle(_ on: Bool) {
+        if on { InputSimulator.checkAccessibility(prompt: true) }
         jiggleOn = on
         jiggleTimer?.invalidate()
         jiggleTimer = nil
@@ -65,6 +66,7 @@ final class AppState {
     // MARK: Auto-Approve
 
     func setAutoApprove(_ on: Bool) {
+        if on { InputSimulator.checkAccessibility(prompt: true) }
         autoApproveOn = on
         autoApproveTimer?.invalidate()
         autoApproveTimer = nil

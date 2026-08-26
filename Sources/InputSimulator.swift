@@ -1,6 +1,21 @@
 import AppKit
+import ApplicationServices
 
 enum InputSimulator {
+    /// Checks if accessibility is granted. If `prompt` is true, shows the macOS
+    /// permission dialog when not yet trusted.
+    @discardableResult
+    static func checkAccessibility(prompt: Bool = false) -> Bool {
+        if prompt {
+            // "AXTrustedCheckOptionPrompt" — the value of kAXTrustedCheckOptionPrompt.
+            // Referenced by string to avoid Swift 6 strict-concurrency issues with the
+            // C global.
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+            return AXIsProcessTrustedWithOptions(options)
+        }
+        return AXIsProcessTrusted()
+    }
+
     static var isTerminalFocused: Bool {
         guard let bundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else {
             return false
