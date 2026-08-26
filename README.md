@@ -48,6 +48,11 @@ brew install --cask caffeinate-toggle
 
 Download `CaffeinateToggle.zip` from the [latest release](https://github.com/S1onyx/caffeinateToggle/releases/latest), unzip, and move `CaffeinateToggle.app` to `~/Applications/`.
 
+> **"App is damaged and can't be opened"** — macOS quarantines unsigned apps downloaded from the internet. Remove the quarantine flag before first launch:
+> ```bash
+> xattr -cr ~/Applications/CaffeinateToggle.app
+> ```
+
 ### Build from source
 
 ```bash

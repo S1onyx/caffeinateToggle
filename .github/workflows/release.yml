@@ -35,6 +35,9 @@ jobs:
           swift "$ICON_SCRIPT" || true
           rm -f "$ICON_SCRIPT"
 
+          # Ad-hoc code sign so Gatekeeper doesn't flag as damaged
+          codesign --force --deep --sign - "$STAGE/$APP.app"
+
           cd "$STAGE"
           zip -qr "$APP.zip" "$APP.app"
           mv "$APP.zip" "$GITHUB_WORKSPACE/"
@@ -64,7 +67,8 @@ jobs:
             **Manual:**
             1. Download `CaffeinateToggle.zip`
             2. Unzip and move `CaffeinateToggle.app` to `~/Applications/`
-            3. Run `open ~/Applications/CaffeinateToggle.app`
+            3. Remove the quarantine flag: `xattr -cr ~/Applications/CaffeinateToggle.app`
+            4. Run `open ~/Applications/CaffeinateToggle.app`
 
             **From source:**
             ```bash
