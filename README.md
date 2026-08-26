@@ -41,6 +41,7 @@ Clicking the icon opens a dropdown menu with toggles for each feature, a timer s
 
 ```bash
 brew tap S1onyx/tap
+brew trust --cask S1onyx/tap/caffeinate-toggle
 brew install --cask caffeinate-toggle
 ```
 

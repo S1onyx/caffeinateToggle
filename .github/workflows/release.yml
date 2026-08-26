@@ -61,6 +61,7 @@ jobs:
             **Homebrew:**
             ```bash
             brew tap S1onyx/tap
+            brew trust --cask S1onyx/tap/caffeinate-toggle
             brew install --cask caffeinate-toggle
             ```
 
