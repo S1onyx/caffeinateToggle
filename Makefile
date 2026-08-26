@@ -20,7 +20,7 @@ release: build
 	mkdir -p "$$STAGE/$(APP_NAME).app/Contents/MacOS" \
 	         "$$STAGE/$(APP_NAME).app/Contents/Resources"; \
 	cp .build/release/$(APP_NAME) "$$STAGE/$(APP_NAME).app/Contents/MacOS/"; \
-	cp CaffeinateToggle.app/Contents/Info.plist "$$STAGE/$(APP_NAME).app/Contents/"; \
+	cp Info.plist "$$STAGE/$(APP_NAME).app/Contents/"; \
 	if [ -f CaffeinateToggle.app/Contents/Resources/AppIcon.icns ]; then \
 	  cp CaffeinateToggle.app/Contents/Resources/AppIcon.icns "$$STAGE/$(APP_NAME).app/Contents/Resources/"; \
 	fi; \

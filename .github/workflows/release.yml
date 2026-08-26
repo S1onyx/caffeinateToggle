@@ -17,9 +17,6 @@ jobs:
       - name: Build release binary
         run: swift build -c release
 
-      - name: Generate app icon
-        run: swift generate_icon.swift || true
-
       - name: Package app bundle
         run: |
           APP=CaffeinateToggle
@@ -29,13 +26,14 @@ jobs:
           mkdir -p "$STAGE/$APP.app/Contents/Resources"
 
           cp ".build/release/$APP" "$STAGE/$APP.app/Contents/MacOS/"
-          cp "CaffeinateToggle.app/Contents/Info.plist" "$STAGE/$APP.app/Contents/"
+          cp Info.plist "$STAGE/$APP.app/Contents/"
 
-          # Copy icon if it exists (from repo or freshly generated)
-          if [ -f "CaffeinateToggle.app/Contents/Resources/AppIcon.icns" ]; then
-            cp "CaffeinateToggle.app/Contents/Resources/AppIcon.icns" \
-               "$STAGE/$APP.app/Contents/Resources/"
-          fi
+          # Generate icon directly into the bundle
+          ICON_SCRIPT=$(mktemp /tmp/gen_icon_XXXXXX.swift)
+          ICNS_PATH="$STAGE/$APP.app/Contents/Resources/AppIcon.icns"
+          sed "s|let icnsOutput.*|let icnsOutput = \"${ICNS_PATH}\"|" generate_icon.swift > "$ICON_SCRIPT"
+          swift "$ICON_SCRIPT" || true
+          rm -f "$ICON_SCRIPT"
 
           cd "$STAGE"
           zip -qr "$APP.zip" "$APP.app"
